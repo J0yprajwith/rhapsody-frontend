@@ -1,11 +1,21 @@
-import { MdError } from "react-icons/md";
+import { Link } from "react-router";
+import { EmptyState } from "../components/States";
+import { useTitle } from "../hooks/useTitle";
 
 const NotFound = () => {
+  useTitle("Page not found");
   return (
-    <div className="container not-found">
-      <MdError />
-      <h1>Page Not Found</h1>
-    </div>
+    <EmptyState
+      image="/banners/track-your-order.webp"
+      title="This page took a wrong turn"
+      action={
+        <Link to="/" className="button button-primary button-large">
+          Back to the store
+        </Link>
+      }
+    >
+      The address may be mistyped, or the page may have moved.
+    </EmptyState>
   );
 };
 

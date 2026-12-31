@@ -1,0 +1,178 @@
+// Colours come from Rhapsody's own banners: the red R, the kraft paper bag, the
+// yellow sun and the blue sky. Text pairs below all reach at least 4.5:1.
+:root {
+  --page: #ffffff;
+  --band: #f4e4cc;
+  --oat: #fbf6ec;
+  --bar: #f5ecdc;
+  --ink: #2b1714;
+  --muted: #62504a;
+  --line: #cfc2b2;
+  --control: #8c7a6b;
+  --pill: #efe6d8;
+
+  // Red means "do it": add, check out, save.
+  --red: #d3202f;
+  --red-hover: #b81a27;
+  --red-press: #a01521;
+  // Blue means "yours" or "selected".
+  --blue: #1c5f86;
+  --blue-hover: #164c6c;
+  --blue-tint: #d6edf8;
+  --yellow: #ffc233;
+  --green: #1b6e37;
+  --green-tint: #ddf0dc;
+  --amber: #8a4b00;
+  --amber-tint: #ffe9c2;
+  --error: #a01521;
+  --error-tint: #fde4ea;
+
+  --footer: #2b1714;
+  --footer-strip: #3a211d;
+
+  --radius: 8px;
+  --radius-card: 16px;
+  --radius-drawer: 32px;
+  --float: 0 8px 32px rgb(43 23 20 / 0.16);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --body: "Figtree Variable", system-ui, sans-serif;
+  --display: "Archivo Variable", "Figtree Variable", system-ui, sans-serif;
+
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--page);
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100dvh;
+  overflow-wrap: break-word;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+svg.lucide {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+a {
+  color: var(--blue);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+address {
+  font-style: normal;
+}
+
+s {
+  color: var(--muted);
+}
+
+// The wide, heavy page title is the store's voice. Used once per page.
+h1 {
+  font-family: var(--display);
+  font-stretch: 125%;
+  font-weight: 900;
+  font-size: clamp(1.625rem, 1.1rem + 2.2vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+h3 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+summary {
+  cursor: pointer;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  h2 {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

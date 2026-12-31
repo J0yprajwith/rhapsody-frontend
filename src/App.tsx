@@ -1,146 +1,138 @@
-import { onAuthStateChanged } from "firebase/auth";
-import { Suspense, lazy, useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "react-hot-toast";
-import { useDispatch, useSelector } from "react-redux";
-import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
-import Header from "./components/header";
-import Loader from "./components/loader";
-import ProtectedRoute from "./components/protected-route";
-import { auth } from "./firebase";
-import { getUser } from "./redux/api/userAPI";
-import { userExist, userNotExist } from "./redux/reducer/userReducer";
-import { RootState } from "./redux/store";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router";
+import CartPanel from "./components/CartPanel";
+import ErrorBoundary from "./components/ErrorBoundary";
+import Footer from "./components/Footer";
+import ProtectedRoute from "./components/ProtectedRoute";
+import SiteHeader from "./components/SiteHeader";
+import { Loading } from "./components/States";
+import { connect } from "./lib/account";
+import { watchSignIn } from "./lib/auth";
+import Home from "./pages/home";
+import { useAppDispatch, useAppSelector } from "./redux/store";
+import { signedOut } from "./redux/user";
 
-const Home = lazy(() => import("./pages/home"));
 const Search = lazy(() => import("./pages/search"));
+const Product = lazy(() => import("./pages/product"));
 const Cart = lazy(() => import("./pages/cart"));
 const Shipping = lazy(() => import("./pages/shipping"));
+const Pay = lazy(() => import("./pages/pay"));
+const PayComplete = lazy(() => import("./pages/pay-complete"));
 const Login = lazy(() => import("./pages/login"));
 const Orders = lazy(() => import("./pages/orders"));
 const OrderDetails = lazy(() => import("./pages/order-details"));
 const NotFound = lazy(() => import("./pages/not-found"));
-const Checkout = lazy(() => import("./pages/checkout"));
-const Productinfo = lazy(() => import("./pages/productinfo"));
 
-// Admin Routes Importing
+const AdminLayout = lazy(() => import("./pages/admin/layout"));
 const Dashboard = lazy(() => import("./pages/admin/dashboard"));
-const Products = lazy(() => import("./pages/admin/products"));
+const AdminProducts = lazy(() => import("./pages/admin/products"));
+const ProductForm = lazy(() => import("./pages/admin/product-form"));
+const AdminOrders = lazy(() => import("./pages/admin/orders"));
+const AdminOrder = lazy(() => import("./pages/admin/order"));
 const Customers = lazy(() => import("./pages/admin/customers"));
-const Transaction = lazy(() => import("./pages/admin/transaction"));
-const Discount = lazy(() => import("./pages/admin/discount"));
-const Barcharts = lazy(() => import("./pages/admin/charts/barcharts"));
-const Piecharts = lazy(() => import("./pages/admin/charts/piecharts"));
-const Linecharts = lazy(() => import("./pages/admin/charts/linecharts"));
-const Coupon = lazy(() => import("./pages/admin/apps/coupon"));
-const Stopwatch = lazy(() => import("./pages/admin/apps/stopwatch"));
-const Toss = lazy(() => import("./pages/admin/apps/toss"));
-const NewProduct = lazy(() => import("./pages/admin/management/newproduct"));
-const ProductManagement = lazy(
-  () => import("./pages/admin/management/productmanagement")
-);
-const TransactionManagement = lazy(
-  () => import("./pages/admin/management/transactionmanagement")
-);
-const DiscountManagement = lazy(
-  () => import("./pages/admin/management/discountmanagement")
-);
+const Coupons = lazy(() => import("./pages/admin/coupons"));
+const CouponForm = lazy(() => import("./pages/admin/coupon-form"));
+const Reports = lazy(() => import("./pages/admin/reports"));
 
-const NewDiscount = lazy(() => import("./pages/admin/management/newdiscount"));
-const App = () => {
-  const { user, loading } = useSelector(
-    (state: RootState) => state.userReducer
+/** Follows Google's sign-in state for as long as the shop is open. */
+const useSignInState = () => {
+  const dispatch = useAppDispatch();
+  useEffect(
+    () =>
+      watchSignIn((isSignedIn) => {
+        if (isSignedIn) connect();
+        else dispatch(signedOut());
+      }),
+    [dispatch]
   );
+};
 
-  const dispatch = useDispatch();
+/** Products used to live at /:id. Old links still find them. */
+const OldProductLink = () => {
+  const { id = "" } = useParams();
+  return /^[a-f\d]{24}$/i.test(id) ? <Navigate to={`/product/${id}`} replace /> : <NotFound />;
+};
 
+const PageFrame = ({ panel = false }: { panel?: boolean }) => {
+  const location = useLocation();
+  const showPanel = useAppSelector(({ cart }) => panel && cart.panelOpen && cart.items.length > 0);
+
+  // Braces matter: newer browsers return a promise from scrollTo, and React
+  // would take that for a cleanup function and crash on the next page.
   useEffect(() => {
-    onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        const data = await getUser(user.uid);
-        dispatch(userExist(data.user));
-      } else dispatch(userNotExist());
-    });
-  }, []);
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
 
-  return loading ? (
-    <Loader />
-  ) : (
-    <Router>
-      {/* Header */}
-      <Header user={user} />
-      <Suspense fallback={<Loader />}>
-        <Routes>
+  return (
+    <div className={`page-frame ${showPanel ? "has-panel" : ""}`}>
+      <main id="main" className="wrap">
+        {/* A new key per page, so moving on also clears a crash. */}
+        <ErrorBoundary key={location.pathname}>
+          <Suspense fallback={<Loading />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+      {showPanel && <CartPanel />}
+    </div>
+  );
+};
+
+const App = () => {
+  useSignInState();
+
+  return (
+    <BrowserRouter>
+      <SiteHeader />
+      <Routes>
+        <Route element={<PageFrame panel />}>
           <Route path="/" element={<Home />} />
           <Route path="/search" element={<Search />} />
+          <Route path="/product/:id" element={<Product />} />
+        </Route>
+
+        <Route element={<PageFrame />}>
           <Route path="/cart" element={<Cart />} />
-          <Route path="/:id" element={<Productinfo />} />
-          {/* Not logged In Route */}
-          <Route
-            path="/login"
-            element={
-              <ProtectedRoute isAuthenticated={user ? false : true}>
-                <Login />
-              </ProtectedRoute>
-            }
-          />
-          {/* Logged In User Routes */}
-          <Route
-            element={<ProtectedRoute isAuthenticated={user ? true : false} />}
-          >
+          <Route path="/login" element={<Login />} />
+
+          <Route element={<ProtectedRoute />}>
             <Route path="/shipping" element={<Shipping />} />
+            <Route path="/pay" element={<Pay />} />
+            <Route path="/pay/complete" element={<PayComplete />} />
             <Route path="/orders" element={<Orders />} />
             <Route path="/order/:id" element={<OrderDetails />} />
-            <Route path="/pay" element={<Checkout />} />
           </Route>
-          {/* Admin Routes */}
-          <Route
-            element={
-              <ProtectedRoute
-                isAuthenticated={true}
-                adminOnly={true}
-                admin={user?.role === "admin" ? true : false}
-              />
-            }
-          >
-            <Route path="/admin/dashboard" element={<Dashboard />} />
-            <Route path="/admin/product" element={<Products />} />
-            <Route path="/admin/customer" element={<Customers />} />
-            <Route path="/admin/transaction" element={<Transaction />} />
-              <Route path="/admin/discount" element={<Discount />} />
-            {/* Charts */}
-            <Route path="/admin/chart/bar" element={<Barcharts />} />
-            <Route path="/admin/chart/pie" element={<Piecharts />} />
-            <Route path="/admin/chart/line" element={<Linecharts />} />
-            {/* Apps */}
-            <Route path="/admin/app/coupon" element={<Coupon />} />
-            <Route path="/admin/app/stopwatch" element={<Stopwatch />} />
-            <Route path="/admin/app/toss" element={<Toss />} />
 
-            {/* Management */}
-            <Route path="/admin/product/new" element={<NewProduct />} />
-
-            <Route path="/admin/product/:id" element={<ProductManagement />} />
-
-            <Route
-              path="/admin/transaction/:id"
-              element={<TransactionManagement />}
-            />
-            <Route path="/admin/discount/new" element={<NewDiscount />} />
-
-            <Route
-              path="/admin/discount/:id"
-              element={<DiscountManagement />}
-            />
-
-
+          <Route element={<ProtectedRoute admin />}>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="dashboard" element={<Navigate to="/admin" replace />} />
+              <Route path="products" element={<AdminProducts />} />
+              <Route path="products/new" element={<ProductForm />} />
+              <Route path="products/:id" element={<ProductForm />} />
+              <Route path="orders" element={<AdminOrders />} />
+              <Route path="orders/:id" element={<AdminOrder />} />
+              <Route path="customers" element={<Customers />} />
+              <Route path="coupons" element={<Coupons />} />
+              <Route path="coupons/new" element={<CouponForm />} />
+              <Route path="coupons/:id" element={<CouponForm />} />
+              <Route path="reports" element={<Reports />} />
+            </Route>
           </Route>
-           
 
+          <Route path="/:id" element={<OldProductLink />} />
           <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Suspense>
-      <Toaster position="bottom-center" />
-    </Router>
+        </Route>
+      </Routes>
+      <Footer />
+      <Toaster
+        // Below the header, because forms and the cart keep buttons at the bottom.
+        position="top-center"
+        containerStyle={{ top: 132 }}
+        toastOptions={{ className: "toast", duration: 4000 }}
+      />
+    </BrowserRouter>
   );
 };
 

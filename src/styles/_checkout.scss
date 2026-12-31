@@ -1,0 +1,547 @@
+.cart-page h1 span {
+  font-family: var(--body);
+  font-size: 1.125rem;
+  font-stretch: 100%;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.cart-lines {
+  display: grid;
+  gap: 12px;
+}
+
+.cart-line {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) 40px;
+  align-items: start;
+  gap: 8px 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+
+  &.has-problem {
+    border-color: var(--error);
+  }
+
+  > img {
+    grid-row: span 2;
+    width: 80px;
+    height: 80px;
+    object-fit: contain;
+  }
+
+  > div:not(.stepper) {
+    display: grid;
+    gap: 2px;
+  }
+
+  a {
+    color: var(--ink);
+    font-weight: 700;
+    line-height: 1.35;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  p {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  strong {
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .icon-button {
+    color: var(--muted);
+  }
+
+  .stepper {
+    grid-column: 2 / -1;
+    justify-self: end;
+    margin-top: -40px;
+  }
+}
+
+.summary {
+  display: grid;
+  gap: 16px;
+  padding: 24px 24px 36px;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--oat);
+  // A torn paper edge, because this is the receipt.
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px
+      repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat;
+
+  @media (min-width: 900px) {
+    position: sticky;
+    top: 145px;
+  }
+
+  &.is-updating {
+    opacity: 1;
+
+    dl {
+      opacity: 0.55;
+    }
+  }
+
+  dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .summary-discount {
+    color: var(--green);
+    font-weight: 500;
+  }
+
+  .summary-total {
+    margin-top: 8px;
+    padding-top: 16px;
+    border-top: 2px dashed var(--line);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+
+.free-delivery {
+  display: grid;
+  gap: 8px;
+  font-size: 0.9375rem;
+
+  &.is-reached {
+    color: var(--green);
+    font-weight: 700;
+  }
+
+  progress {
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--pill);
+    overflow: hidden;
+
+    &::-webkit-progress-bar {
+      background: var(--pill);
+    }
+
+    &::-webkit-progress-value {
+      border-radius: 999px;
+      background: var(--green);
+      transition: width 240ms var(--ease);
+    }
+
+    &::-moz-progress-bar {
+      background: var(--green);
+    }
+  }
+}
+
+.coupon-form {
+  display: grid;
+  gap: 8px;
+
+  label {
+    font-weight: 700;
+  }
+
+  > div {
+    display: flex;
+    gap: 8px;
+  }
+
+  input {
+    min-width: 0;
+    text-transform: uppercase;
+  }
+
+  .button {
+    min-height: 48px;
+  }
+}
+
+.coupon-applied {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 14px;
+  border-radius: var(--radius);
+  background: var(--green-tint);
+  color: var(--green);
+
+  span {
+    flex: 1;
+  }
+
+  .icon-button {
+    color: inherit;
+  }
+}
+
+.checkout-bar {
+  p {
+    display: none;
+  }
+
+  .button {
+    width: 100%;
+  }
+}
+
+// On phones the total and the button stay within reach of the thumb.
+@media (max-width: 899px) {
+  .cart-page .summary {
+    mask: none;
+    padding-bottom: 24px;
+    border-radius: var(--radius-card);
+  }
+
+  .checkout-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--bar);
+
+    p {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 1.125rem;
+    }
+  }
+
+  body:has(.checkout-bar) {
+    .site-footer {
+      padding-bottom: 120px;
+    }
+  }
+}
+
+.steps {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: var(--muted);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    & + li::before {
+      content: "";
+      width: clamp(12px, 5vw, 56px);
+      height: 2px;
+      background: var(--line);
+    }
+
+    > span {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 2px solid var(--line);
+      border-radius: 50%;
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+
+    svg.lucide {
+      width: 16px;
+      height: 16px;
+      stroke-width: 3;
+    }
+  }
+
+  .is-current {
+    color: var(--ink);
+    font-weight: 700;
+
+    > span {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #fff;
+    }
+  }
+
+  .is-done > span {
+    border-color: var(--green);
+    background: var(--green);
+    color: #fff;
+  }
+}
+
+.test-note {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--blue-tint);
+}
+
+.login-page {
+  display: grid;
+  gap: 24px;
+
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 72px;
+    align-items: center;
+  }
+
+  > img {
+    width: 100%;
+    max-height: 240px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    object-fit: contain;
+
+    @media (min-width: 900px) {
+      max-height: 480px;
+    }
+  }
+
+  .form {
+    max-width: 524px;
+  }
+
+  details {
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+
+    > summary {
+      padding-block: 16px;
+      font-weight: 500;
+    }
+
+    > .muted {
+      margin-bottom: 16px;
+    }
+  }
+}
+
+.google-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.order-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.order-cards {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  a {
+    display: grid;
+    gap: 16px;
+    height: 100%;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color 120ms ease-out;
+
+    &:hover {
+      border-color: var(--ink);
+    }
+  }
+}
+
+.order-head,
+.order-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.order-head .pill {
+  margin-left: auto;
+}
+
+.order-foot strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-photos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  img {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+  }
+}
+
+.order-items {
+  margin-top: 8px;
+
+  li {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding-block: 12px;
+
+    & + li {
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  img {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+  }
+
+  a {
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  p {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.outlined > h2 {
+  font-size: 1.125rem;
+}
+
+.outlined > address {
+  margin-top: 8px;
+}
+
+.tracker {
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background: var(--blue-tint);
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.25rem;
+  }
+
+  &.is-cancelled {
+    background: var(--error-tint);
+    color: var(--error);
+  }
+
+  ol {
+    display: grid;
+    margin-top: 20px;
+
+    @media (min-width: 640px) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  li {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    padding-bottom: 20px;
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+
+    // The line to the next stop. It turns green once that stop is reached.
+    &:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      top: 40px;
+      bottom: 0;
+      left: 19px;
+      width: 2px;
+      background: #8fb8cd;
+    }
+
+    &:has(+ .is-done)::before {
+      background: var(--green);
+    }
+
+    @media (min-width: 640px) {
+      flex-direction: column;
+      padding-bottom: 0;
+
+      &:not(:last-child)::before {
+        top: 19px;
+        bottom: auto;
+        left: 40px;
+        width: calc(100% - 40px);
+        height: 2px;
+      }
+    }
+
+    strong,
+    small {
+      display: block;
+    }
+
+    small {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+  }
+}
+
+.tracker-dot {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #8fb8cd;
+  border-radius: 50%;
+  background: var(--page);
+  color: var(--muted);
+
+  .is-done & {
+    border-color: var(--green);
+    background: var(--green);
+    color: #fff;
+  }
+}

@@ -1,99 +1,59 @@
-import { ReactElement, useEffect, useState } from "react";
-import toast from "react-hot-toast";
-import { useSelector } from "react-redux";
-import { Link } from "react-router-dom";
-import { Column } from "react-table";
-import TableHOC from "../components/admin/TableHOC";
-import { Skeleton } from "../components/loader";
-import { useMyOrdersQuery } from "../redux/api/orderAPI";
-import { RootState } from "../redux/store";
-import { CustomError } from "../types/api-types";
-
-type DataType = {
-  _id: string;
-  amount: number;
-  quantity: number;
-  discount: number;
-  status: ReactElement;
-  action: ReactElement;
-};
-
-const column: Column<DataType>[] = [
-  {
-    Header: "ID",
-    accessor: "_id",
-  },
-  {
-    Header: "Quantity",
-    accessor: "quantity",
-  },
-  {
-    Header: "Discount",
-    accessor: "discount",
-  },
-  {
-    Header: "Amount",
-    accessor: "amount",
-  },
-  {
-    Header: "Status",
-    accessor: "status",
-  },
-  {
-    Header: "Action",
-    accessor: "action",
-  },
-];
+import { ChevronRight } from "lucide-react";
+import { Link } from "react-router";
+import { StatusPill } from "../components/Order";
+import { EmptyState, ErrorState, Loading } from "../components/States";
+import { useTitle } from "../hooks/useTitle";
+import { money, orderNumber, photoUrl, plural, shortDate, unitsIn } from "../lib/format";
+import { useMyOrdersQuery } from "../redux/api";
 
 const Orders = () => {
-  const { user } = useSelector((state: RootState) => state.userReducer);
+  useTitle("My orders");
+  const { data: orders, isLoading, error, refetch } = useMyOrdersQuery();
 
-  const { isLoading, data, isError, error } = useMyOrdersQuery(user?._id!);
+  if (isLoading) return <Loading label="Loading your orders" />;
+  if (!orders) return <ErrorState error={error} onRetry={refetch} />;
+  if (orders.length === 0)
+    return (
+      <EmptyState
+        image="/banners/track-your-order.webp"
+        title="No orders yet"
+        action={
+          <Link to="/search" className="button button-primary button-large">
+            Start shopping
+          </Link>
+        }
+      >
+        Once you order something you can follow it here.
+      </EmptyState>
+    );
 
-  const [rows, setRows] = useState<DataType[]>([]);
-
-  if (isError) {
-    const err = error as CustomError;
-    toast.error(err.data.message);
-  }
-
-  useEffect(() => {
-    if (data)
-      setRows(
-        data.orders.map((i) => ({
-          _id: i._id,
-          amount: i.total,
-          discount: i.discount,
-          quantity: i.orderItems.length,
-          status: (
-            <span
-              className={
-                i.status === "Processing"
-                  ? "red"
-                  : i.status === "Shipped"
-                  ? "green"
-                  : "purple"
-              }
-            >
-              {i.status}
-            </span>
-          ),
-          action: <Link to={`/admin/transaction/${i._id}` }>Manage</Link>,
-        }))
-      );
-  }, [data]);
-
-  const Table = TableHOC<DataType>(
-    column,
-    rows,
-    "dashboard-product-box",
-    "Orders",
-    rows.length > 6
-  )();
   return (
-    <div className="container">
-      <h1>My Orders</h1>
-      {isLoading ? <Skeleton length={20} /> : Table}
+    <div>
+      <h1>My orders</h1>
+      <ul className="order-cards">
+        {orders.map((order) => (
+          <li key={order._id}>
+            <Link to={`/order/${order._id}`}>
+              <span className="order-head">
+                <strong>{shortDate(order.createdAt)}</strong>
+                <span className="muted">Order {orderNumber(order._id)}</span>
+                <StatusPill status={order.status} />
+              </span>
+              <span className="order-photos">
+                {order.orderItems.slice(0, 5).map((item) => (
+                  <img key={item._id} src={photoUrl(item.photo)} alt="" />
+                ))}
+                {order.orderItems.length > 5 && <span>+{order.orderItems.length - 5}</span>}
+              </span>
+              <span className="order-foot">
+                <span>{plural(unitsIn(order), "item")}</span>
+                <strong>{money(order.total)}</strong>
+                <ChevronRight aria-hidden="true" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };

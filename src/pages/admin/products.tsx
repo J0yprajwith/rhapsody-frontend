@@ -1,89 +1,71 @@
-import { ReactElement, useEffect, useState } from "react";
-import toast from "react-hot-toast";
-import { FaPlus } from "react-icons/fa";
-import { useSelector } from "react-redux";
-import { Link } from "react-router-dom";
-import { Column } from "react-table";
-import AdminSidebar from "../../components/admin/AdminSidebar";
-import TableHOC from "../../components/admin/TableHOC";
-import { Skeleton } from "../../components/loader";
-import { useAllProductsQuery } from "../../redux/api/productAPI";
-import { RootState } from "../../redux/store";
-import { CustomError } from "../../types/api-types";
+import { Plus } from "lucide-react";
+import { Link } from "react-router";
+import DataTable from "../../components/DataTable";
+import { ErrorState, Loading } from "../../components/States";
+import { useTitle } from "../../hooks/useTitle";
+import { money, photoUrl, title } from "../../lib/format";
+import { useAdminProductsQuery } from "../../redux/api";
 
-interface DataType {
-  photo: ReactElement;
-  name: string;
-  price: number;
-  stock: number;
-  action: ReactElement;
-}
+const AdminProducts = () => {
+  useTitle("Products");
+  const { data, isLoading, error, refetch } = useAdminProductsQuery();
 
-const columns: Column<DataType>[] = [
-  {
-    Header: "Photo",
-    accessor: "photo",
-  },
-  {
-    Header: "Name",
-    accessor: "name",
-  },
-  {
-    Header: "Price",
-    accessor: "price",
-  },
-  {
-    Header: "Stock",
-    accessor: "stock",
-  },
-  {
-    Header: "Action",
-    accessor: "action",
-  },
-];
-
-const Products = () => {
-  const { user } = useSelector((state: RootState) => state.userReducer);
-
-  const { isLoading, isError, error, data } = useAllProductsQuery(user?._id!);
-
-  const [rows, setRows] = useState<DataType[]>([]);
-
-  if (isError) {
-    const err = error as CustomError;
-    toast.error(err.data.message);
-  }
-
-  useEffect(() => {
-    if (data)
-      setRows(
-        data.products.map((i) => ({
-          photo: <img src={i.photo} />,
-          name: i.name,
-          price: i.price,
-          stock: i.stock,
-          action: <Link to={`/admin/product/${i._id}`}>Manage</Link>,
-        }))
-      );
-  }, [data]);
-
-  const Table = TableHOC<DataType>(
-    columns,
-    rows,
-    "dashboard-product-box",
-    "Products",
-    rows.length > 6
-  )();
+  if (isLoading) return <Loading label="Loading products" />;
+  if (!data) return <ErrorState error={error} onRetry={refetch} />;
 
   return (
-    <div className="admin-container">
-      <AdminSidebar />
-      <main>{isLoading ? <Skeleton length={20} /> : Table}</main>
-      <Link to="/admin/product/new" className="create-product-btn">
-        <FaPlus />
-      </Link>
-    </div>
+    <>
+      <header className="page-title">
+        <h1>Products</h1>
+        <Link to="/admin/products/new" className="button button-primary">
+          <Plus aria-hidden="true" /> Add product
+        </Link>
+      </header>
+      <DataTable
+        rows={data}
+        rowKey={(product) => product._id}
+        searchText={(product) => `${product.name} ${product.category}`}
+        noun="product"
+        empty="No products yet. Add your first one."
+        columns={[
+          {
+            header: "Product",
+            sortBy: (product) => product.name,
+            cell: (product) => (
+              <span className="cell-with-photo">
+                <img src={photoUrl(product.photo)} alt="" loading="lazy" />
+                <Link to={`/admin/products/${product._id}`}>{product.name}</Link>
+              </span>
+            ),
+          },
+          {
+            header: "Category",
+            sortBy: (product) => product.category,
+            cell: (product) => title(product.category),
+          },
+          {
+            header: "Price",
+            numeric: true,
+            sortBy: (product) => product.price,
+            cell: (product) => money(product.price),
+          },
+          {
+            header: "Stock",
+            numeric: true,
+            sortBy: (product) => product.stock,
+            cell: (product) =>
+              product.stock < 1 ? (
+                <span className="pill pill-error">Sold out</span>
+              ) : product.stock <= 5 ? (
+                <span className="pill pill-amber">{product.stock}</span>
+              ) : (
+                product.stock
+              ),
+          },
+        ]}
+      />
+    </>
   );
 };
 
-export default Products;
+export default AdminProducts;

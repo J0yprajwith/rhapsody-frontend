@@ -1,113 +1,94 @@
-import { ReactElement, useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
-import { FaTrash } from "react-icons/fa";
-import { useSelector } from "react-redux";
-import { Column } from "react-table";
-import AdminSidebar from "../../components/admin/AdminSidebar";
-import TableHOC from "../../components/admin/TableHOC";
-import { Skeleton } from "../../components/loader";
-import {
-  useAllUsersQuery,
-  useDeleteUserMutation,
-} from "../../redux/api/userAPI";
-import { RootState } from "../../redux/store";
-import { CustomError } from "../../types/api-types";
-import { responseToast } from "../../utils/features";
-
-interface DataType {
-  avatar: ReactElement;
-  name: string;
-  email: string;
-  gender: string;
-  role: string;
-  action: ReactElement;
-}
-
-const columns: Column<DataType>[] = [
-  {
-    Header: "Avatar",
-    accessor: "avatar",
-  },
-  {
-    Header: "Name",
-    accessor: "name",
-  },
-  {
-    Header: "Gender",
-    accessor: "gender",
-  },
-  {
-    Header: "Email",
-    accessor: "email",
-  },
-  {
-    Header: "Role",
-    accessor: "role",
-  },
-  {
-    Header: "Action",
-    accessor: "action",
-  },
-];
+import ConfirmButton from "../../components/ConfirmButton";
+import DataTable from "../../components/DataTable";
+import { ErrorState, Loading } from "../../components/States";
+import { useTitle } from "../../hooks/useTitle";
+import { errorMessage } from "../../lib/errors";
+import { shortDate, title } from "../../lib/format";
+import { useAllUsersQuery, useDeleteUserMutation } from "../../redux/api";
+import { useAppSelector } from "../../redux/store";
 
 const Customers = () => {
-  const { user } = useSelector((state: RootState) => state.userReducer);
+  useTitle("Customers");
+  const me = useAppSelector((state) => state.user.user);
+  const { data, isLoading, error, refetch } = useAllUsersQuery();
+  const [deleteUser, { isLoading: deleting }] = useDeleteUserMutation();
 
-  const { isLoading, data, isError, error } = useAllUsersQuery(user?._id!);
+  if (isLoading) return <Loading label="Loading customers" />;
+  if (!data) return <ErrorState error={error} onRetry={refetch} />;
 
-  const [rows, setRows] = useState<DataType[]>([]);
-
-  const [deleteUser] = useDeleteUserMutation();
-
-  const deleteHandler = async (userId: string) => {
-    const res = await deleteUser({ userId, adminUserId: user?._id! });
-    responseToast(res, null, "");
+  const remove = async (id: string) => {
+    const result = await deleteUser(id);
+    if (result.data) toast.success(result.data.message);
+    else toast.error(errorMessage(result.error));
   };
 
-  if (isError) {
-    const err = error as CustomError;
-    toast.error(err.data.message);
-  }
-
-  useEffect(() => {
-    if (data)
-      setRows(
-        data.users.map((i) => ({
-          avatar: (
-            <img
-              style={{
-                borderRadius: "50%",
-              }}
-                 src={i.photo}
-              alt={i.name}
-            />
-          ),
-          name: i.name,
-          email: i.email,
-          gender: i.gender,
-          role: i.role,
-          action: (
-            <button onClick={() => deleteHandler(i._id)}>
-              <FaTrash />
-            </button>
-          ),
-        }))
-      );
-  }, [data]);
-
-  const Table = TableHOC<DataType>(
-    columns,
-    rows,
-    "dashboard-product-box",
-    "Customers",
-    rows.length > 6
-  )();
-
   return (
-    <div className="admin-container">
-      <AdminSidebar />
-      <main>{isLoading ? <Skeleton length={20} /> : Table}</main>
-    </div>
+    <>
+      <h1>Customers</h1>
+      <DataTable
+        rows={data}
+        rowKey={(user) => user._id}
+        searchText={(user) => `${user.name} ${user.email} ${user.role}`}
+        noun="customer"
+        empty="Nobody has signed in yet."
+        columns={[
+          {
+            header: "Name",
+            sortBy: (user) => user.name,
+            cell: (user) => (
+              <span className="cell-with-photo">
+                {user.photo ? (
+                  <img src={user.photo} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                ) : (
+                  <span className="initial" aria-hidden="true">
+                    {user.name.charAt(0).toUpperCase()}
+                  </span>
+                )}
+                {user.name}
+              </span>
+            ),
+          },
+          { header: "Email", sortBy: (user) => user.email, cell: (user) => user.email },
+          {
+            header: "Role",
+            sortBy: (user) => user.role,
+            cell: (user) =>
+              user.role === "admin" ? <span className="pill pill-blue">Admin</span> : "Customer",
+          },
+          {
+            header: "Gender",
+            sortBy: (user) => user.gender ?? "",
+            cell: (user) => (user.gender ? title(user.gender) : <span className="muted">Not shared</span>),
+          },
+          {
+            header: "Joined",
+            sortBy: (user) => user.createdAt,
+            cell: (user) => shortDate(user.createdAt),
+          },
+          {
+            header: "Actions",
+            cell: (user) =>
+              user._id === me?._id ? (
+                <span className="muted">You</span>
+              ) : (
+                <ConfirmButton
+                  className="icon-button"
+                  label={`Delete ${user.name}`}
+                  title={`Delete ${user.name}?`}
+                  body="Their account is removed. Their past orders stay in your records without a name."
+                  confirm="Delete customer"
+                  busy={deleting}
+                  onConfirm={() => remove(user._id)}
+                >
+                  <Trash2 />
+                </ConfirmButton>
+              ),
+          },
+        ]}
+      />
+    </>
   );
 };
 
